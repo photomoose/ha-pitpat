@@ -21,7 +21,7 @@ import aiohttp
 from yarl import URL
 
 from .api import PitPatApiClient
-from .auth import TIMEOUT, PitPatConnectionError
+from .auth import TIMEOUT, PitPatConnectionError, describe_error
 from .const import SIGNALR_USER_AGENT
 
 _LOGGER = logging.getLogger(__name__)
@@ -112,7 +112,9 @@ class PitPatLiveConnection:
             TypeError,
             ValueError,
         ) as err:
-            raise PitPatConnectionError(f"Could not connect: {_describe(err)}") from err
+            raise PitPatConnectionError(
+                f"Could not connect: {describe_error(err)}"
+            ) from err
         if handshake.get("error"):
             raise PitPatConnectionError(f"Handshake failed: {handshake['error']}")
 
@@ -189,7 +191,7 @@ class PitPatLiveConnection:
                 json.dumps(message, separators=(",", ":")) + RECORD_SEPARATOR
             )
         except (aiohttp.ClientError, ConnectionError) as err:
-            raise PitPatConnectionError(f"Send failed: {_describe(err)}") from err
+            raise PitPatConnectionError(f"Send failed: {describe_error(err)}") from err
 
     def _handle(self, data: str) -> None:
         for record in data.split(RECORD_SEPARATOR):
@@ -215,16 +217,3 @@ class PitPatLiveConnection:
                 raise PitPatConnectionError(
                     f"Closed by the hub: {message.get('error')}"
                 )
-
-
-def _describe(err: BaseException) -> str:
-    """Describe an error without its request details.
-
-    The repr of a ClientResponseError (and WSServerHandshakeError) carries the
-    request headers, which include the hub's access token.
-    """
-    if isinstance(err, aiohttp.ClientResponseError):
-        return f"{type(err).__name__} {err.status} {err.message}"
-    if detail := str(err):
-        return f"{type(err).__name__}: {detail}"
-    return type(err).__name__

@@ -20,6 +20,7 @@ from .auth import (
     PitPatAuthError,
     PitPatConnectionError,
     TokenSet,
+    describe_error,
     async_refresh,
 )
 from .const import (
@@ -108,11 +109,14 @@ class PitPatApiClient:
         path: str,
         base_url: str = API_BASE_URL,
         read: Callable[[aiohttp.ClientResponse], Awaitable[Any]] | None = None,
+        log_path: str | None = None,
         **kwargs: Any,
     ) -> Any:
         """Send an authenticated request and return its JSON body.
 
-        ``read``, if given, reads the response instead.
+        ``read``, if given, reads the response instead. Errors name the request
+        by ``log_path`` if given, so that secret parts of ``path`` stay out of
+        logs, and carry only the status and message of a failed response.
         """
         if self._tokens.expires_at - TOKEN_REFRESH_MARGIN < time.time():
             await self._refresh(self._tokens.access_token)
@@ -144,7 +148,9 @@ class PitPatApiClient:
                     body = await resp.text()
                     return json.loads(body) if body else None
             except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-                raise PitPatConnectionError(f"{method} {path} failed: {err}") from err
+                raise PitPatConnectionError(
+                    f"{method} {log_path or path} failed: {describe_error(err)}"
+                ) from err
         raise PitPatAuthError("Access token rejected")
 
     async def async_get_settings(self) -> dict[str, Any]:
@@ -165,8 +171,14 @@ class PitPatApiClient:
             # The service labels PNG photos as image/jpeg, so go by the bytes.
             return DogPhoto(photo_id, content, image_type(content) or resp.content_type)
 
+        photos = f"/api/Users/{user_id}/Dogs/{dog_id}/Photos"
         return await self._request(
-            "GET", f"/api/Users/{user_id}/Dogs/{dog_id}/Photos/{photo_id}", read=read
+            "GET",
+            f"{photos}/{photo_id}",
+            read=read,
+            # The photo ID is what keeps the photo's address in Home
+            # Assistant private.
+            log_path=f"{photos}/<photo id>",
         )
 
     async def async_get_monitor(

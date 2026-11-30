@@ -1,5 +1,6 @@
 """Tests for the dog's profile photo."""
 
+import logging
 from http import HTTPStatus
 
 import pytest
@@ -182,3 +183,24 @@ async def test_no_photo(
 )
 def test_image_type(content: bytes, expected: str | None) -> None:
     assert image_type(content) == expected
+
+
+async def test_photo_failure_logs_status_without_secrets(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="custom_components.ha_pitpat")
+    _mock_with_photo(aioclient_mock, monkeypatch, PHOTO_ID, status=503)
+    await _setup(hass)
+
+    message = next(
+        r.getMessage() for r in caplog.records if "Could not fetch photo" in r.message
+    )
+    assert "ClientResponseError 503" in message
+    assert "/Photos/<photo id>" in message
+    # Neither the photo ID (which keeps its address private) nor the token.
+    assert PHOTO_ID not in caplog.text
+    assert "Bearer" not in caplog.text
+    assert "access" not in message
