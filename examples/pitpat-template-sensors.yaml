@@ -1,0 +1,17 @@
+# Add to configuration.yaml (merge with an existing `template:` section if you have one).
+template:
+  - sensor:
+      - name: "Nyla Network"
+        unique_id: nyla_network
+        state: "{{ states('sensor.nyla_network_operator') }} · {{ states('sensor.nyla_network_type') }}"
+        icon: >
+          {% set q = states('sensor.nyla_network_quality') %}
+          {% set icons = {
+            'pending': 'mdi:signal-off',
+            'minimal': 'mdi:signal-cellular-outline',
+            'poor': 'mdi:signal-cellular-1',
+            'fair': 'mdi:signal-cellular-2',
+            'good': 'mdi:signal-cellular-3',
+            'great': 'mdi:signal-cellular-3',
+          } %}
+          {{ icons.get(q, 'mdi:signal-off') }}
