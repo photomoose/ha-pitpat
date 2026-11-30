@@ -91,6 +91,8 @@ An example dashboard built from the integration's entities:
 
 ![Example dashboard with tracking controls, today's activity, network status, and a map of the dog's location and walk route](docs/images/example-dashboard.png)
 
+The YAML for this dashboard, and the template sensor behind its network badge, is in [examples/pitpat-dashboard.md](examples/pitpat-dashboard.md).
+
 The device page for a dog:
 
 <table>
