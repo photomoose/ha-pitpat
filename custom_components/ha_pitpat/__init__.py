@@ -10,11 +10,13 @@ from .api import PitPatApiClient
 from .auth import TokenSet
 from .const import CONF_REFRESH_TOKEN
 from .coordinator import PitPatConfigEntry, PitPatCoordinator
+from .photo import async_register_photo_view
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.DEVICE_TRACKER,
+    Platform.IMAGE,
     Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
@@ -39,6 +41,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: PitPatConfigEntry) -> bo
     coordinator = PitPatCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    async_register_photo_view(hass)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

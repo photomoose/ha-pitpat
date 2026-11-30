@@ -36,7 +36,8 @@ One device per dog (named after the dog), with:
 | Request update (button)              | Asks the collar to report in now rather than at its next check-in, as the app does when it opens. PitPat sends this to all the account's collars. Home Assistant then checks every 30 seconds, for up to 3 minutes, and refreshes all the sensors as soon as the collar reports |
 | Background tracking (switch)         | Turns the collar's background location tracking on or off. Like GPS mode, Home Assistant shows the new setting until the collar reports it.                                                                                                                                     |
 | GPS mode (select)                    | How often the collar checks in: Economy (least battery, but slowest to start live tracking), Standard, or Urgent (most battery, quickest to start). A change may take until the collar next reports in to show up in PitPat; Home Assistant shows the new mode meanwhile.       |
-| Device tracker                       | Last known GPS position of the collar, with accuracy                                                                                                                                                                                                                            |
+| Device tracker                       | Last known GPS position of the collar, with accuracy. Its picture is the dog's photo from the app, so it shows on map cards                                                                                                                                                     |
+| Photo (image)                        | The dog's profile photo from the app. Downloaded once, and again only when it changes                                                                                                                                                                                           |
 | Exercise / Pottering / Resting today | Minutes of each so far today (the dog's local day)                                                                                                                                                                                                                              |
 | Walking / Running / Playing today    | Minutes of each kind of exercise so far today                                                                                                                                                                                                                                   |
 | Steps today                          | Steps counted so far today                                                                                                                                                                                                                                                      |
@@ -123,6 +124,8 @@ The device page shows your collar's firmware and hardware versions. If it works 
 ## Privacy
 
 The Geocoded location sensor sends the dog's coordinates to OpenStreetMap's Nominatim service (nominatim.openstreetmap.org) to look up the address. Nothing else is sent: no PitPat account details, tokens or dog names. The entity is disabled by default, so no lookups happen until you enable it; disable it again to stop them.
+
+The dog's photo is served from Home Assistant at an address made from the dog's and the photo's random IDs, so that it can be the device tracker's picture. Like the photos of people in Home Assistant, anyone who has that address can load the photo without signing in. The address changes when you change the photo in the app.
 
 ## Development
 

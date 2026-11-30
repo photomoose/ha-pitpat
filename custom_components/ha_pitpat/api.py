@@ -9,6 +9,7 @@ import asyncio
 import json
 import time
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
@@ -32,6 +33,32 @@ from .const import (
 TOKEN_REFRESH_MARGIN = 60
 
 TokenCallback = Callable[[TokenSet], Awaitable[None] | None]
+
+
+@dataclass(frozen=True)
+class DogPhoto:
+    """A dog's profile photo."""
+
+    photo_id: str
+    content: bytes
+    content_type: str
+
+
+IMAGE_SIGNATURES = {
+    b"\x89PNG\r\n\x1a\n": "image/png",
+    b"\xff\xd8\xff": "image/jpeg",
+    b"GIF8": "image/gif",
+}
+
+
+def image_type(content: bytes) -> str | None:
+    """Return the image's content type from its first bytes, if recognised."""
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    for signature, content_type in IMAGE_SIGNATURES.items():
+        if content.startswith(signature):
+            return content_type
+    return None
 
 
 class PitPatApiClient:
@@ -76,8 +103,17 @@ class PitPatApiClient:
                     await result
 
     async def _request(
-        self, method: str, path: str, base_url: str = API_BASE_URL, **kwargs: Any
+        self,
+        method: str,
+        path: str,
+        base_url: str = API_BASE_URL,
+        read: Callable[[aiohttp.ClientResponse], Awaitable[Any]] | None = None,
+        **kwargs: Any,
     ) -> Any:
+        """Send an authenticated request and return its JSON body.
+
+        ``read``, if given, reads the response instead.
+        """
         if self._tokens.expires_at - TOKEN_REFRESH_MARGIN < time.time():
             await self._refresh(self._tokens.access_token)
 
@@ -102,6 +138,8 @@ class PitPatApiClient:
                             continue
                         raise PitPatAuthError("Access token rejected")
                     resp.raise_for_status()
+                    if read is not None:
+                        return await read(resp)
                     # Commands reply 200 with an empty body.
                     body = await resp.text()
                     return json.loads(body) if body else None
@@ -116,6 +154,20 @@ class PitPatApiClient:
     async def async_get_dogs(self, user_id: str) -> list[dict[str, Any]]:
         """Return the user's dogs, each with its ``Breed`` and ``Monitor``."""
         return await self._request("GET", f"/api/Users/{user_id}/Dogs")
+
+    async def async_get_dog_photo(
+        self, user_id: str, dog_id: str, photo_id: str
+    ) -> DogPhoto:
+        """Return the dog's profile photo (``ProfilePhotoId``) as raw image bytes."""
+
+        async def read(resp: aiohttp.ClientResponse) -> DogPhoto:
+            content = await resp.read()
+            # The service labels PNG photos as image/jpeg, so go by the bytes.
+            return DogPhoto(photo_id, content, image_type(content) or resp.content_type)
+
+        return await self._request(
+            "GET", f"/api/Users/{user_id}/Dogs/{dog_id}/Photos/{photo_id}", read=read
+        )
 
     async def async_get_monitor(
         self, user_id: str, dog_id: str
