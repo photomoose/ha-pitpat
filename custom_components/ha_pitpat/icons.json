@@ -22,6 +22,11 @@
         "default": "mdi:dog"
       }
     },
+    "image": {
+      "photo": {
+        "default": "mdi:dog"
+      }
+    },
     "select": {
       "gps_mode": {
         "default": "mdi:map-marker-radius",

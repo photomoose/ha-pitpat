@@ -53,6 +53,11 @@
         }
       }
     },
+    "image": {
+      "photo": {
+        "name": "Photo"
+      }
+    },
     "select": {
       "gps_mode": {
         "name": "GPS mode",

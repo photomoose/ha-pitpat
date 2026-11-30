@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import PitPatConfigEntry
 from .entity import PitPatEntity, async_add_dog_entities
+from .photo import photo_url
 
 LOCATION = EntityDescription(key="location", translation_key="location")
 
@@ -52,6 +53,11 @@ class PitPatTracker(PitPatEntity, TrackerEntity):
     @property
     def location_accuracy(self) -> float:
         return (self._position.get("Accuracy") or {}).get("Metres") or 0
+
+    @property
+    def entity_picture(self) -> str | None:
+        photo = self.dog_data.photo
+        return photo_url(self._dog_id, photo) if photo else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

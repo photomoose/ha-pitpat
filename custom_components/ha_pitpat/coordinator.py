@@ -21,7 +21,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import PitPatApiClient, parse_datetime, unwrap
+from .api import DogPhoto, PitPatApiClient, parse_datetime, unwrap
 from .auth import PitPatAuthError, PitPatConnectionError
 from .const import CONF_USER_ID, DOMAIN
 from .live import PitPatLiveConnection
@@ -77,6 +77,9 @@ LIVE_TRACKING_NONE = 0
 LIVE_TRACKING_FIND = 1
 LIVE_TRACKING_WALK = 2
 
+# ProfilePhotoId when a dog has no photo.
+NO_PHOTO_ID = "00000000-0000-0000-0000-000000000000"
+
 type PitPatConfigEntry = ConfigEntry[PitPatCoordinator]
 
 
@@ -103,6 +106,8 @@ class PitPatDogData:
     # Today's walks, oldest first, and the local day they are for.
     walks: list[dict[str, Any]] | None = None
     walks_date: date | None = None
+    # The profile photo, downloaded once per ProfilePhotoId.
+    photo: DogPhoto | None = None
 
     def monitor_value(self, key: str) -> Any:
         """Return an unwrapped top-level monitor field, or None."""
@@ -576,13 +581,14 @@ class PitPatCoordinator(DataUpdateCoordinator[dict[str, PitPatDogData]]):
         today = _today(time_zone)
         yesterday = today - timedelta(days=1)
 
-        monitor, months, detail, walks, needs_charging = await asyncio.gather(
+        monitor, months, detail, walks, needs_charging, photo = await asyncio.gather(
             self._async_monitor(user_id, dog["Id"], polled),
             # Whole months come back, so this also covers yesterday on the 1st.
             self.client.async_get_activity(user_id, dog["Id"], yesterday, today),
             self._async_detailed_activity(user_id, dog["Id"], today),
             self._async_walks(user_id, dog["Id"], today),
             self._async_needs_charging(user_id, dog["Id"]),
+            self._async_photo(user_id, dog),
         )
 
         days: dict[date, dict[str, Any]] = {}
@@ -611,7 +617,33 @@ class PitPatCoordinator(DataUpdateCoordinator[dict[str, PitPatDogData]]):
             needs_charging=needs_charging,
             walks=walks,
             walks_date=today if walks is not None else None,
+            photo=photo,
         )
+
+    async def _async_photo(self, user_id: str, dog: dict[str, Any]) -> DogPhoto | None:
+        """Return the dog's profile photo, downloading it only when it changes.
+
+        If a new photo can't be downloaded, the previous one is kept, and the
+        download is retried on the next full update.
+        """
+        photo_id = dog.get("ProfilePhotoId")
+        if not photo_id or photo_id == NO_PHOTO_ID:
+            return None
+        previous_data = (self.data or {}).get(dog["Id"])
+        previous = previous_data.photo if previous_data else None
+        if previous is not None and previous.photo_id == photo_id:
+            return previous
+        try:
+            photo = await self.client.async_get_dog_photo(user_id, dog["Id"], photo_id)
+        except PitPatConnectionError as err:
+            _LOGGER.debug("Could not fetch photo for %s: %s", dog["Id"], err)
+            return previous
+        if not photo.content_type.startswith("image/") or not photo.content:
+            _LOGGER.debug(
+                "Photo for %s is not an image: %s", dog["Id"], photo.content_type
+            )
+            return previous
+        return photo
 
     async def _async_monitor(
         self, user_id: str, dog_id: str, polled: PitPatDogData | None

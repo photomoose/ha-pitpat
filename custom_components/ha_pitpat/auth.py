@@ -54,6 +54,20 @@ class PitPatConnectionError(PitPatError):
     """The PitPat service could not be reached or replied unexpectedly."""
 
 
+def describe_error(err: BaseException) -> str:
+    """Describe an error by its status and message only, for logs.
+
+    The repr of a ClientResponseError (and WSServerHandshakeError) carries the
+    request headers, which include the access token, and its str carries the
+    URL, which may hold IDs that shouldn't be logged.
+    """
+    if isinstance(err, aiohttp.ClientResponseError):
+        return f"{type(err).__name__} {err.status} {err.message}"
+    if detail := str(err):
+        return f"{type(err).__name__}: {detail}"
+    return type(err).__name__
+
+
 @dataclass
 class TokenSet:
     """Tokens returned by the token endpoint."""

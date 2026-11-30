@@ -65,6 +65,22 @@ async def main() -> None:
                 _print_fields(dog, "  ")
             return
 
+        if "--photo" in sys.argv:
+            # Status, type and size only; the photo itself isn't saved.
+            for i, dog in enumerate(dogs, 1):
+                photo_id = dog.get("ProfilePhotoId")
+                if not photo_id:
+                    print(f"Dog {i}: no profile photo")
+                    continue
+                photo = await client.async_get_dog_photo(
+                    settings["UserId"], dog["Id"], photo_id
+                )
+                print(
+                    f"Dog {i}: photo OK, {photo.content_type}, "
+                    f"{len(photo.content):,} bytes, starts {photo.content[:4].hex()}"
+                )
+            return
+
         for dog in dogs:
             monitor = dog.get("Monitor") or {}
             print(f"Dog: {dog['Name']} ({dog['Id']}), firmware={monitor.get('FirmwareVersion')}")
