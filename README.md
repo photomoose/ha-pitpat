@@ -1,4 +1,4 @@
-# PitPat for Home Assistant
+# PitPat for Home Assistant with real-time tracking
 
 A custom integration that brings your PitPat dog activity monitor data into Home Assistant.
 
