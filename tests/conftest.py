@@ -13,7 +13,20 @@ DOG_ID = "1678dc30-823f-48ed-a890-0840ed6e63f2"
 
 DOG = {
     "Name": "Rex",
-    "Breed": {"Name": "Test Breed", "DailyExerciseMinutes": 60},
+    "Breed": {
+        "Name": "Test Breed",
+        "Family": "Test Family",
+        "DailyExerciseMinutes": 60,
+        "ExerciseLevel": "Moderate",
+        "MinimumWeightKg": 10,
+        "MaximumWeightKg": 15,
+        "MinimumSizeCm": 35,
+        "MaximumSizeCm": 45,
+        "MinimumLifespanYr": 12,
+        "MaximumLifespanYr": 15,
+        "AdultFromAgeInMonths": 12,
+        "SeniorFromAgeInMonths": 96,
+    },
     "Monitor": {
         "BatteryVoltage": None,
         "FirmwareVersion": "1.4.4",
@@ -22,6 +35,11 @@ DOG = {
     },
     "Weight": 12.5,
     "WeightUnit": 0,
+    "IdealWeightKg": 11.5,
+    "IsFemale": False,
+    "BirthDate": "2021-03-20T00:00:00Z",
+    "BirthDateGuess": True,
+    "Neutered": True,
     "OverridenGoal": 0,
     "LastSyncTime": "0001-01-01T00:00:00Z",
     "IanaTimeZoneName": "Europe/London",

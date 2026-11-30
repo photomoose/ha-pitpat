@@ -26,6 +26,18 @@ from pitpat.api import PitPatApiClient  # noqa: E402
 from pitpat.auth import async_login, async_refresh  # noqa: E402
 
 
+def _print_fields(obj: dict, indent: str, path: str = "") -> None:
+    for key, value in obj.items():
+        name = f"{path}{key}"
+        if isinstance(value, dict):
+            print(f"{indent}{name}: dict")
+            _print_fields(value, indent, f"{name}.")
+        else:
+            shown = f" = {value!r}" if name == "Breed.Name" else ""
+            null = " (null)" if value is None else ""
+            print(f"{indent}{name}: {type(value).__name__}{null}{shown}")
+
+
 async def main() -> None:
     email = os.environ.get("PITPAT_EMAIL") or input("Email: ")
     password = getpass.getpass("Password: ")
@@ -45,7 +57,15 @@ async def main() -> None:
         settings = await client.async_get_settings()
         print(f"Settings: UserId={settings.get('UserId')}, dogs={settings.get('UserDogTotal')}")
 
-        for dog in await client.async_get_dogs(settings["UserId"]):
+        dogs = await client.async_get_dogs(settings["UserId"])
+        if "--dog-fields" in sys.argv:
+            # Keys and types only (plus the breed name), so nothing personal is printed.
+            for i, dog in enumerate(dogs, 1):
+                print(f"Dog {i}:")
+                _print_fields(dog, "  ")
+            return
+
+        for dog in dogs:
             monitor = dog.get("Monitor") or {}
             print(f"Dog: {dog['Name']} ({dog['Id']}), firmware={monitor.get('FirmwareVersion')}")
             status = await client.async_get_monitor(settings["UserId"], dog["Id"])

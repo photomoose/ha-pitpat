@@ -6,7 +6,7 @@ import asyncio
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -26,6 +26,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
 from .api import parse_datetime, unwrap
@@ -46,7 +47,7 @@ _LOGGER = logging.getLogger(__name__)
 # Only look up a new address once the dog has moved this far (metres).
 GEOCODE_MIN_DISTANCE = 50
 
-type StateType = str | int | float | datetime | None
+type StateType = str | int | float | date | datetime | None
 
 
 def _daily_goal(data: PitPatDogData) -> int | None:
@@ -167,6 +168,82 @@ def _last_walk_attributes(data: PitPatDogData) -> dict[str, Any] | None:
     }
 
 
+def _breed(data: PitPatDogData) -> dict[str, Any]:
+    return data.dog.get("Breed") or {}
+
+
+def _breed_attributes(data: PitPatDogData) -> dict[str, Any] | None:
+    if not (breed := _breed(data)):
+        return None
+    return {
+        "family": breed.get("Family") or None,
+        "exercise_level": breed.get("ExerciseLevel") or None,
+        "typical_weight_kg_min": breed.get("MinimumWeightKg") or None,
+        "typical_weight_kg_max": breed.get("MaximumWeightKg") or None,
+        "typical_size_cm_min": breed.get("MinimumSizeCm") or None,
+        "typical_size_cm_max": breed.get("MaximumSizeCm") or None,
+        "typical_lifespan_years_min": breed.get("MinimumLifespanYr") or None,
+        "typical_lifespan_years_max": breed.get("MaximumLifespanYr") or None,
+    }
+
+
+def _birth_date(data: PitPatDogData) -> date | None:
+    value = data.dog.get("BirthDate")
+    # Only the date matters; reading it before any time zone conversion keeps
+    # it from shifting a day.
+    if not value or value.startswith("0001-01-01"):
+        return None
+    try:
+        return date.fromisoformat(value[:10])
+    except ValueError:
+        return None
+
+
+def _birth_date_attributes(data: PitPatDogData) -> dict[str, Any] | None:
+    if _birth_date(data) is None:
+        return None
+    # Set when the owner told the app they don't know the exact date.
+    return {"estimated": bool(data.dog.get("BirthDateGuess"))}
+
+
+def _age(data: PitPatDogData) -> float | None:
+    if (born := _birth_date(data)) is None:
+        return None
+    return round((dt_util.now().date() - born).days / 365.25, 1)
+
+
+def _age_in_months(born: date) -> int:
+    today = dt_util.now().date()
+    return (
+        (today.year - born.year) * 12
+        + today.month
+        - born.month
+        - (today.day < born.day)
+    )
+
+
+LIFE_STAGES = ["puppy", "adult", "senior"]
+
+
+def _life_stage(data: PitPatDogData) -> str | None:
+    breed = _breed(data)
+    adult = breed.get("AdultFromAgeInMonths")
+    senior = breed.get("SeniorFromAgeInMonths")
+    if (born := _birth_date(data)) is None or not adult or not senior:
+        return None
+    months = _age_in_months(born)
+    if months < adult:
+        return "puppy"
+    return "senior" if months >= senior else "adult"
+
+
+def _sex(data: PitPatDogData) -> str | None:
+    is_female = data.dog.get("IsFemale")
+    if is_female is None:
+        return None
+    return "female" if is_female else "male"
+
+
 def _metres(distance: Any) -> float | None:
     """Read a distance, which may be a number or an object of units."""
     if isinstance(distance, int | float):
@@ -195,6 +272,49 @@ SENSORS: tuple[PitPatSensorDescription, ...] = (
         # WeightUnit 0 appears to be kilograms; the value is always sent in kg.
         native_unit_of_measurement=UnitOfMass.KILOGRAMS,
         value_fn=lambda data: data.dog.get("Weight") or None,
+    ),
+    # The target weight from the app's weight management; 0 when not set.
+    PitPatSensorDescription(
+        key="ideal_weight",
+        translation_key="ideal_weight",
+        device_class=SensorDeviceClass.WEIGHT,
+        native_unit_of_measurement=UnitOfMass.KILOGRAMS,
+        value_fn=lambda data: data.dog.get("IdealWeightKg") or None,
+    ),
+    PitPatSensorDescription(
+        key="breed",
+        translation_key="breed",
+        value_fn=lambda data: _breed(data).get("Name") or None,
+        attributes_fn=_breed_attributes,
+    ),
+    PitPatSensorDescription(
+        key="date_of_birth",
+        translation_key="date_of_birth",
+        device_class=SensorDeviceClass.DATE,
+        value_fn=_birth_date,
+        attributes_fn=_birth_date_attributes,
+    ),
+    PitPatSensorDescription(
+        key="age",
+        translation_key="age",
+        native_unit_of_measurement=UnitOfTime.YEARS,
+        suggested_display_precision=1,
+        value_fn=_age,
+    ),
+    # Uses the breed's own ages for adulthood and old age.
+    PitPatSensorDescription(
+        key="life_stage",
+        translation_key="life_stage",
+        device_class=SensorDeviceClass.ENUM,
+        options=LIFE_STAGES,
+        value_fn=_life_stage,
+    ),
+    PitPatSensorDescription(
+        key="sex",
+        translation_key="sex",
+        device_class=SensorDeviceClass.ENUM,
+        options=["female", "male"],
+        value_fn=_sex,
     ),
     PitPatSensorDescription(
         key="daily_goal",

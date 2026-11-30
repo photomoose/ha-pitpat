@@ -44,6 +44,13 @@
       },
       "needs_charging": {
         "name": "Needs charging"
+      },
+      "neutered": {
+        "name": "Neutered",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
       }
     },
     "select": {
@@ -59,6 +66,33 @@
     "sensor": {
       "weight": {
         "name": "Weight"
+      },
+      "ideal_weight": {
+        "name": "Ideal weight"
+      },
+      "breed": {
+        "name": "Breed"
+      },
+      "date_of_birth": {
+        "name": "Date of birth"
+      },
+      "age": {
+        "name": "Age"
+      },
+      "life_stage": {
+        "name": "Life stage",
+        "state": {
+          "puppy": "Puppy",
+          "adult": "Adult",
+          "senior": "Senior"
+        }
+      },
+      "sex": {
+        "name": "Sex",
+        "state": {
+          "female": "Female",
+          "male": "Male"
+        }
       },
       "daily_goal": {
         "name": "Daily exercise goal"
