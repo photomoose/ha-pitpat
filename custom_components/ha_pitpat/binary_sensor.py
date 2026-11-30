@@ -35,6 +35,11 @@ class PitPatBinarySensorDescription(BinarySensorEntityDescription):
 
 BINARY_SENSORS: tuple[PitPatBinarySensorDescription, ...] = (
     PitPatBinarySensorDescription(
+        key="neutered",
+        translation_key="neutered",
+        value_fn=lambda data: data.dog.get("Neutered"),
+    ),
+    PitPatBinarySensorDescription(
         key="goal_met_today",
         translation_key="goal_met_today",
         value_fn=lambda data: (data.today or {}).get("HasMetExerciseGoal"),

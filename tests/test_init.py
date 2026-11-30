@@ -2,6 +2,7 @@
 
 import copy
 import re
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -154,6 +155,20 @@ async def test_setup_creates_dog_sensors(
         return hass.states.get(entity_id).state
 
     assert state("sensor.rex_weight") == "12.5"
+    assert state("sensor.rex_ideal_weight") == "11.5"
+    breed = hass.states.get("sensor.rex_breed")
+    assert breed.state == "Test Breed"
+    assert breed.attributes["family"] == "Test Family"
+    assert breed.attributes["exercise_level"] == "Moderate"
+    assert breed.attributes["typical_weight_kg_min"] == 10
+    assert breed.attributes["typical_lifespan_years_max"] == 15
+    birth = hass.states.get("sensor.rex_date_of_birth")
+    assert birth.state == "2021-03-20"
+    assert birth.attributes["estimated"] is True
+    assert state("sensor.rex_age") == "5.7"
+    assert state("sensor.rex_life_stage") == "adult"
+    assert state("sensor.rex_sex") == "male"
+    assert state("binary_sensor.rex_neutered") == "on"
     assert state("sensor.rex_daily_exercise_goal") == "60"
     assert state("sensor.rex_exercise_today") == "43"
     assert state("sensor.rex_pottering_today") == "1"
@@ -1666,3 +1681,48 @@ async def test_device_tracker_icon(
     assert tracker.translation_key == "location"
     # Still named after the dog.
     assert hass.states.get("device_tracker.rex").attributes["friendly_name"] == "Rex"
+
+
+def _profile_sensor(key: str):
+    return next(d for d in SENSORS if d.key == key)
+
+
+@pytest.mark.parametrize(
+    ("birth_date", "expected"),
+    [
+        ("2025-11-17T00:00:00Z", "puppy"),  # a day short of 12 months
+        ("2025-11-16T00:00:00Z", "adult"),
+        ("2018-11-17T00:00:00Z", "adult"),  # a day short of 96 months
+        ("2018-11-16T00:00:00Z", "senior"),
+    ],
+)
+def test_life_stage_uses_breed_ages(
+    freezer: FrozenDateTimeFactory, birth_date: str, expected: str
+) -> None:
+    freezer.move_to("2026-11-16T12:00:00+00:00")
+    data = SimpleNamespace(dog={**DOG, "BirthDate": birth_date})
+    assert _profile_sensor("life_stage").value_fn(data) == expected
+
+
+def test_profile_sensors_unknown_without_data() -> None:
+    data = SimpleNamespace(
+        dog={
+            "Name": "Rex",
+            "Breed": None,
+            "BirthDate": "0001-01-01T00:00:00Z",
+            "IdealWeightKg": 0.0,
+        }
+    )
+    for key in ("breed", "date_of_birth", "age", "life_stage", "sex", "ideal_weight"):
+        description = _profile_sensor(key)
+        assert description.value_fn(data) is None, key
+        if description.attributes_fn:
+            assert description.attributes_fn(data) is None, key
+    neutered = next(d for d in BINARY_SENSORS if d.key == "neutered")
+    assert neutered.value_fn(data) is None
+
+
+def test_sex_from_is_female() -> None:
+    sex = _profile_sensor("sex")
+    assert sex.value_fn(SimpleNamespace(dog={"IsFemale": True})) == "female"
+    assert sex.value_fn(SimpleNamespace(dog={"IsFemale": False})) == "male"

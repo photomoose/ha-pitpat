@@ -12,6 +12,9 @@
         "state": {
           "on": "mdi:trophy"
         }
+      },
+      "neutered": {
+        "default": "mdi:paw"
       }
     },
     "device_tracker": {
@@ -30,6 +33,28 @@
       }
     },
     "sensor": {
+      "breed": {
+        "default": "mdi:dog"
+      },
+      "date_of_birth": {
+        "default": "mdi:cake-variant"
+      },
+      "age": {
+        "default": "mdi:cake-variant"
+      },
+      "life_stage": {
+        "default": "mdi:dog-side"
+      },
+      "sex": {
+        "default": "mdi:gender-male-female",
+        "state": {
+          "female": "mdi:gender-female",
+          "male": "mdi:gender-male"
+        }
+      },
+      "ideal_weight": {
+        "default": "mdi:scale-balance"
+      },
       "exercise_today": {
         "default": "mdi:run"
       },
