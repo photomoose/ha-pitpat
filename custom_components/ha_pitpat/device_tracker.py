@@ -32,6 +32,9 @@ class PitPatTracker(PitPatEntity, TrackerEntity):
     """The dog's last known GPS position."""
 
     _attr_name = None
+    # Home Assistant makes trackers diagnostic by default, which suits router
+    # presence; the dog's location is this device's main data.
+    _attr_entity_category = None
     _attr_source_type = SourceType.GPS
 
     @property

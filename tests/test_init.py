@@ -1669,7 +1669,7 @@ async def test_geocoded_location_errors(
     assert len(_nominatim_calls(aioclient_mock)) == 1
 
 
-async def test_device_tracker_icon(
+async def test_device_tracker_registry_entry(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
     _mock_endpoints(aioclient_mock, _monitor(0))
@@ -1679,6 +1679,8 @@ async def test_device_tracker_icon(
 
     tracker = er.async_get(hass).async_get("device_tracker.rex")
     assert tracker.translation_key == "location"
+    # Not diagnostic, despite Home Assistant's default for trackers.
+    assert tracker.entity_category is None
     # Still named after the dog.
     assert hass.states.get("device_tracker.rex").attributes["friendly_name"] == "Rex"
 
