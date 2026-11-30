@@ -95,13 +95,16 @@ The device page for a dog:
 
 <table>
   <tr>
-    <td valign="top" width="50%">
-      <img src="docs/images/device-controls.png" alt="Controls: Request update, Start a walk, Start live tracking and Stop live tracking buttons">
-      <img src="docs/images/device-configuration.png" alt="Configuration: Background tracking switch and GPS mode select">
-      <img src="docs/images/device-diagnostic.png" alt="Diagnostic: tracker, last sync, lost contact, network and signal details">
+    <td valign="top" width="33%">
+      <img src="docs/images/device-controls.png" width="100%" alt="Controls: Request update, Start a walk, Start live tracking and Stop live tracking buttons">
+      <img src="docs/images/device-configuration.png" width="100%" alt="Configuration: Background tracking switch and GPS mode select">
+      <img src="docs/images/device-diagnostic.png" width="100%" alt="Diagnostic: activity data up to, last sync, lost contact, network operator, quality and type, next expected contact, rapid wake-up and signal strength">
     </td>
-    <td valign="top" width="50%">
-      <img src="docs/images/device-sensors.png" alt="Sensors: battery, activity, steps, distance, location, walks, tracking and weight">
+    <td valign="top" width="33%">
+      <img src="docs/images/device-sensors-1.png" width="100%" alt="Sensors, first half: the dog's location tracker with its photo, age, battery, breed, calories, charging, exercise goal and progress, date of birth, distance, exercise today and yesterday, geocoded location, ideal weight, last activity and last location fix">
+    </td>
+    <td valign="top" width="33%">
+      <img src="docs/images/device-sensors-2.png" width="100%" alt="Sensors, second half: last walk, life stage, location accuracy, needs charging, neutered, photo, activity times, sex, steps, total distance and steps, tracking mode and status, walks and weight">
     </td>
   </tr>
 </table>
